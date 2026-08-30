@@ -1,0 +1,127 @@
+# Codemagic CI/CD — Discipline Timer
+# =============================================================================
+# ÜCRETSİZ: Codemagic'in ücretsiz planı ayda 500 dakika macOS M-serisi build
+# verir (kredi kartı istemez). Bu proje için bir Android + bir iOS build ~15-25
+# dk. sürer, yani ayda onlarca build ücretsiz sığar.
+#
+# ---------------------------------------------------------------------------
+# Codemagic arayüzünde BİR KEZ yapman gerekenler (kod değil, panel ayarı):
+#
+# 1) Add application  ->  Git deposunu bağla  ->  "codemagic.yaml" seçili gelsin.
+#
+# 2) Android imzalama:
+#    Teams / <takım> / Code signing identities / Android keystores
+#      - upload-keystore.jks dosyasını yükle
+#      - Keystore password, Key alias (= upload), Key password gir
+#      - Reference name:  discipline_timer_keystore   <-- aşağıdaki android_signing
+#                                                          ile AYNI olmalı
+#
+# 3) iOS imzalama (App Store Connect API anahtarı):
+#    App Store Connect'te  Users and Access / Integrations / App Store Connect API
+#      - Issuer ID, Key ID ve .p8 dosyasını al
+#    Codemagic'te  Teams / <takım> / Integrations / App Store Connect
+#      - bu üç bilgiyi gir
+#      - Name:  CodemagicASCKey   <-- aşağıdaki integrations.app_store_connect ile AYNI
+#    App Store Connect'te uygulama kaydını "com.larenea.disciplinetimer" bundle
+#    id'siyle önceden oluşturmuş olman gerekir.
+#
+# 4) pubspec.yaml içindeki  version: 1.0.1+2  -> build numarası (+N) her mağaza
+#    yüklemesinden önce, yayında olan son değerden BÜYÜK olmalı.
+# =============================================================================
+
+workflows:
+  # ---------------------------------------------------------------------------
+  android-release:
+    name: Android release (AAB)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      android_signing:
+        - discipline_timer_keystore
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+        - $HOME/.gradle/caches
+    scripts:
+      - name: Flutter pub get
+        script: flutter pub get
+      - name: Analyze
+        script: flutter analyze
+      - name: Test
+        script: flutter test
+      - name: Build AAB
+        script: flutter build appbundle --release
+    artifacts:
+      - build/**/outputs/**/*.aab
+      - build/**/outputs/**/mapping.txt
+    # publishing:
+    #   # E-posta / Google Play yüklemesini Codemagic arayüzünden eklemen daha
+    #   # kolay; istersen buraya da yazılabilir.
+    #   google_play:
+    #     credentials: $GCLOUD_SERVICE_ACCOUNT_CREDENTIALS
+    #     track: internal
+
+  # ---------------------------------------------------------------------------
+  ios-release:
+    name: iOS release (IPA)
+    max_build_duration: 90
+    instance_type: mac_mini_m2
+    integrations:
+      app_store_connect: CodemagicASCKey
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+      ios_signing:
+        distribution_type: app_store
+        bundle_identifier: com.larenea.disciplinetimer
+    cache:
+      cache_paths:
+        - $HOME/.pub-cache
+    scripts:
+      - name: Flutter pub get
+        script: flutter pub get
+      - name: Install CocoaPods dependencies
+        script: find . -name "Podfile" -execdir pod install \;
+      - name: Set up code signing (fetch/create provisioning profile)
+        script: xcode-project use-profiles
+      - name: Analyze
+        script: flutter analyze
+      - name: Test
+        script: flutter test
+      - name: Build IPA
+        script: >
+          flutter build ipa --release
+          --export-options-plist=/Users/builder/export_options.plist
+    artifacts:
+      - build/ios/ipa/*.ipa
+      - /tmp/xcodebuild_logs/*.log
+    # publishing:
+    #   app_store_connect:
+    #     auth: integration
+    #     submit_to_testflight: true
+
+  # ---------------------------------------------------------------------------
+  # İlk denemede (imza kurmadan sadece "derleniyor mu" testi için) bunu çalıştır.
+  ios-smoke-nocodesign:
+    name: iOS compile check (no signing)
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      flutter: stable
+      xcode: latest
+      cocoapods: default
+    scripts:
+      - name: Flutter pub get
+        script: flutter pub get
+      - name: Install CocoaPods dependencies
+        script: find . -name "Podfile" -execdir pod install \;
+      - name: Analyze
+        script: flutter analyze
+      - name: Test
+        script: flutter test
+      - name: Build (no codesign)
+        script: flutter build ios --release --no-codesign
+    artifacts:
+      - /tmp/xcodebuild_logs/*.log
