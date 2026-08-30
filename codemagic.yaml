@@ -72,7 +72,6 @@ workflows:
     environment:
       flutter: stable
       xcode: latest
-      cocoapods: default
       ios_signing:
         distribution_type: app_store
         bundle_identifier: com.larenea.disciplinetimer
@@ -80,10 +79,12 @@ workflows:
       cache_paths:
         - $HOME/.pub-cache
     scripts:
+      # No Podfile in this project — every iOS plugin is a Swift Package, so the
+      # build goes through Swift Package Manager and CocoaPods is not involved.
+      - name: Enable Swift Package Manager
+        script: flutter config --enable-swift-package-manager
       - name: Flutter pub get
         script: flutter pub get
-      - name: Install CocoaPods dependencies
-        script: find . -name "Podfile" -execdir pod install \;
       - name: Set up code signing (fetch/create provisioning profile)
         script: xcode-project use-profiles
       - name: Analyze
@@ -111,12 +112,11 @@ workflows:
     environment:
       flutter: stable
       xcode: latest
-      cocoapods: default
     scripts:
+      - name: Enable Swift Package Manager
+        script: flutter config --enable-swift-package-manager
       - name: Flutter pub get
         script: flutter pub get
-      - name: Install CocoaPods dependencies
-        script: find . -name "Podfile" -execdir pod install \;
       - name: Analyze
         script: flutter analyze
       - name: Test

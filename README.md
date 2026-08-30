@@ -73,11 +73,14 @@ theme to `fontFamily: 'Orbitron'`.
 
 ### iOS (needs macOS)
 ```bash
-cd ios && pod install && cd ..
+flutter config --enable-swift-package-manager
 flutter build ipa --release
 ```
-Portrait-only; deployment target iOS 13. No ad SDK, so no ATT / SKAdNetwork
-setup is required.
+Portrait-only; deployment target **iOS 15**. Every iOS plugin is a Swift
+Package, so there is **no `Podfile`** — the build goes through Swift Package
+Manager, not CocoaPods. No ad SDK, so no ATT / SKAdNetwork setup is required.
+CI: `codemagic.yaml` (`ios-smoke-nocodesign` to verify it compiles,
+`ios-release` for a signed IPA).
 
 ## Store assets
 
