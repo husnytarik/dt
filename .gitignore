@@ -48,6 +48,10 @@ app.*.map.json
 android/key.properties
 **/*.jks
 **/*.keystore
+**/*.p8
+**/*.p12
+**/*.mobileprovision
+**/AuthKey_*.p8
 
 # CocoaPods
 /ios/Pods/
