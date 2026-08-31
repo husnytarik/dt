@@ -86,7 +86,13 @@ workflows:
       - name: Flutter pub get
         script: flutter pub get
       - name: Set up code signing (fetch/create provisioning profile)
-        script: xcode-project use-profiles
+        script: |
+          keychain initialize
+          app-store-connect fetch-signing-files "com.larenea.disciplinetimer" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles
       - name: Analyze
         script: flutter analyze
       - name: Test
