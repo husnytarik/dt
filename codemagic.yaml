@@ -72,9 +72,11 @@ workflows:
     environment:
       flutter: stable
       xcode: latest
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.larenea.disciplinetimer
+      # No `ios_signing:` block on purpose. That block triggers Codemagic's
+      # built-in automatic signing during machine prep, which fails here with
+      # "No matching profiles found" and never creates the profile. Instead we
+      # fetch/create the signing files explicitly in the script step below,
+      # using the CodemagicASCKey integration for credentials.
     cache:
       cache_paths:
         - $HOME/.pub-cache
@@ -87,7 +89,10 @@ workflows:
         script: flutter pub get
       - name: Set up code signing (fetch/create provisioning profile)
         script: |
+          set -e
           keychain initialize
+          # Creates the App Store distribution certificate + provisioning
+          # profile if they don't exist yet, then imports them.
           app-store-connect fetch-signing-files "com.larenea.disciplinetimer" \
             --type IOS_APP_STORE \
             --create
