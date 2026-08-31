@@ -98,10 +98,13 @@ workflows:
     artifacts:
       - build/ios/ipa/*.ipa
       - /tmp/xcodebuild_logs/*.log
-    # publishing:
-    #   app_store_connect:
-    #     auth: integration
-    #     submit_to_testflight: true
+    publishing:
+      app_store_connect:
+        auth: integration
+        # Yüklenen build otomatik TestFlight'a düşer (iç test grubu için
+        # inceleme beklemez). Dış test için App Store Connect'te ayrıca
+        # "Beta App Review" gerekir.
+        submit_to_testflight: true
 
   # ---------------------------------------------------------------------------
   # İlk denemede (imza kurmadan sadece "derleniyor mu" testi için) bunu çalıştır.
