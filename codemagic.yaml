@@ -72,9 +72,6 @@ workflows:
     environment:
       flutter: stable
       xcode: latest
-      ios_signing:
-        distribution_type: app_store
-        bundle_identifier: com.larenea.disciplinetimer
     cache:
       cache_paths:
         - $HOME/.pub-cache
@@ -85,11 +82,19 @@ workflows:
         script: flutter config --enable-swift-package-manager
       - name: Flutter pub get
         script: flutter pub get
-      # A distribution certificate + private key is stored in Codemagic under
-      # reference "discipline_timer_distribution"; automatic signing above uses
-      # it to fetch/create the provisioning profile, then this applies it.
+      # Codemagic's built-in automatic signing does not create the provisioning
+      # profile in YAML mode, so do it explicitly. The distribution certificate
+      # + private key stored in Codemagic ("discipline_timer_distribution") is
+      # loaded into the build by the CodemagicASCKey integration.
       - name: Set up code signing
-        script: xcode-project use-profiles
+        script: |
+          set -e
+          keychain initialize
+          app-store-connect fetch-signing-files "com.larenea.disciplinetimer" \
+            --type IOS_APP_STORE \
+            --create
+          keychain add-certificates
+          xcode-project use-profiles
       - name: Analyze
         script: flutter analyze
       - name: Test
